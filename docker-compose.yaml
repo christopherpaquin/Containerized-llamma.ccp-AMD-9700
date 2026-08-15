@@ -1,0 +1,52 @@
+# Single parameterized llama.cpp server. Only one model profile runs at a
+# time (see config/model-profiles.sh) -- scripts/deploy.sh resolves the
+# active profile into MODEL_FILE/CTX_SIZE/UBATCH_SIZE and exports them
+# before calling `docker compose up`; everything else comes from .env.
+#
+# Image is intentionally NOT a ${VAR} template -- see VERSIONS' header
+# comment for why the digest is hardcoded here as the single reviewed
+# value, with scripts/verify-versions-pin.sh asserting this line never
+# drifts from VERSIONS.
+services:
+  llamacpp:
+    container_name: llamacpp
+    image: ghcr.io/ggml-org/llama.cpp@sha256:96320a5e86a420d353d7c2db3254620a1514a9cd43cbdd306649925fdeb63a31
+    restart: unless-stopped
+    devices:
+      - /dev/kfd
+      - /dev/dri
+    # Numeric host GIDs, resolved by deploy.sh via `getent group` --
+    # group_add by NAME ("video"/"render") is only reliable if the pinned
+    # image's /etc/group happens to define those same names, which isn't
+    # guaranteed; numeric GIDs match against the host device files'
+    # owning group regardless of what's in the container's /etc/group.
+    # Falls back to the name if host resolution fails (no worse than the
+    # previous behavior).
+    group_add:
+      - "${VIDEO_GID:-video}"
+      - "${RENDER_GID:-render}"
+    volumes:
+      - ${MODELS_DIR}:/models:ro
+    ports:
+      - "${LLAMACPP_PORT}:${LLAMACPP_PORT}"
+    environment:
+      HSA_OVERRIDE_GFX_VERSION: ${HSA_OVERRIDE_GFX_VERSION}
+      HIP_VISIBLE_DEVICES: ${HIP_VISIBLE_DEVICES}
+      LLAMA_ARG_ENDPOINT_METRICS: "1"
+      LLAMA_ARG_MODEL: /models/${MODEL_FILE}
+      LLAMA_ARG_N_GPU_LAYERS: "99"
+      LLAMA_ARG_CTX_SIZE: ${CTX_SIZE}
+      LLAMA_ARG_UBATCH_SIZE: ${UBATCH_SIZE}
+      LLAMA_ARG_HOST: ${LLAMACPP_HOST}
+      LLAMA_ARG_PORT: ${LLAMACPP_PORT}
+      LLAMA_ARG_CTX_SHIFT: "1"
+      LLAMA_ARG_API_KEY: ${LLAMACPP_API_KEY}
+    healthcheck:
+      # CMD-SHELL (not CMD) so it can read LLAMA_ARG_API_KEY from its own
+      # container environment and conditionally send it -- otherwise the
+      # container reports itself unhealthy the moment auth is turned on.
+      test: ["CMD-SHELL", "curl -fsS $${LLAMA_ARG_API_KEY:+-H \"Authorization: Bearer $$LLAMA_ARG_API_KEY\"} http://localhost:$${LLAMA_ARG_PORT}/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 120s

@@ -1,0 +1,10 @@
+# SC1091: every "source" in this repo targets a runtime-computed path
+# (built from $REPO_ROOT / $SCRIPT_DIR), which shellcheck can't statically
+# follow -- expected and not fixable by annotating each call site.
+# SC2016: false positive on intentional non-expanding single-quoted
+# strings (e.g. tr's literal character-class arguments).
+# SC2031: false positive in bats test files -- shellcheck sees bats' `run`
+# helper and assumes every later reference to a setup()-assigned variable
+# is reading a stale subshell copy, even for plain reads with no `run` in
+# between.
+disable=SC1091,SC2016,SC2031

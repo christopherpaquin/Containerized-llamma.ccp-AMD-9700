@@ -1,0 +1,20 @@
+# Template for .github/dependabot.yml - copy in and adjust the
+# package-ecosystem list to what the project actually has (delete entries
+# for ecosystems that don't apply; don't leave dead config in).
+#
+# Dependabot only opens PRs for outdated/vulnerable dependency versions -
+# no code execution, no false-positive SAST noise. That's the point: it's
+# the "basic, don't flag simple repos" half of the vulnerability-scanning
+# requirement (the other half, Trivy, lives in trivy-scan.yml).
+version: 2
+updates:
+  # GitHub Actions versions used in workflows
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      # Container image used by docker-compose.yaml
+  - package-ecosystem: "docker"
+    directory: "/"
+    schedule:
+      interval: "weekly"

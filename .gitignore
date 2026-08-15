@@ -1,0 +1,3 @@
+.env
+*.partial
+trivy-results.sarif
