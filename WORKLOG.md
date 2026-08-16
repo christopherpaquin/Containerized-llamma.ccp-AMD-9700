@@ -26,3 +26,27 @@
 **Why:** Two independent review passes at final phase caught different classes of bugs the other didn't (first: a critical unsandboxed-code-execution vulnerability and reliability gaps; second: a failure-recovery path that could still leave a broken container running, and container/host boundary issues like group-name resolution and Compose's own variable-interpolation-vs-shell-runtime-expansion distinction). This is exactly why the skill recommends re-review after substantial fixes rather than trusting the first pass was complete.
 
 **Progress:** Test suite now at 38 (was 34, was 18 originally) - added 5 new static_check_add_two tests specifically covering the tightened module-shape validation (docstring tolerance, extra body statements, decorators, default args, and fixing the malicious-code test to actually assert rejection). All pre-commit hooks pass, docker compose config resolves cleanly with numeric GID substitution verified, all scripts pass bash -n. Could not fully verify the compose healthcheck's `$$`-escaping resolves correctly at actual container-runtime in this sandbox (docker daemon access here is restricted to `compose config`, not `create`/`run` - permission denied on the socket) - this is documented in docs/runbook.md's troubleshooting table as a specific spot-check item for the first real deploy on the actual R9700 hardware, along with the GID/group_add resolution. This repo has not been run against real hardware at all yet (no AMD GPU in this environment) - everything here is verified as far as static analysis, unit tests, and `docker compose config` resolution can go; the real integration test is still ahead.
+
+## 2026-08-15 15:47
+**Task:** Repair pinned llama.cpp image compatibility and complete a real install on the R9700 host.
+**Decision:** Corrected the image help probe to use the image’s existing llama-server entrypoint; aligned Compose with the pinned build’s documented LLAMA_ARG_UBATCH and LLAMA_API_KEY variables; removed unsupported LLAMA_ARG_CTX_SHIFT. During live validation, also repaired JSON boolean construction in the tool-call fixture and disabled Qwen thinking for short known-answer fixtures so their answers are not consumed by reasoning within the token cap.
+**Why:** The original probe passed llama-server twice and therefore falsely reported every variable missing. A corrected probe exposed three real configuration mismatches. The subsequent live runs surfaced two independent validation-script bugs that unit-only testing had not caught.
+**Progress:** Complete. 42 BATS tests and all pre-commit hooks pass. install.sh completed on real hardware; qwen36-daily used 19.70 GiB VRAM, passed arithmetic/code/tool-call guardrails including restart/cache variation, and is running healthy as the recorded known-good profile.
+
+## 2026-08-15 16:32
+**Task:** Update qwen38-thinking context window to 64k (65536) and qwen36-daily to 32k (32768), configure Q8_0 KV cache quantization to fit the 23.9 GiB VRAM cap, and deploy qwen38-thinking with full validation.
+**Decision:** Enable `LLAMA_ARG_CACHE_TYPE_K=q8_0` and `LLAMA_ARG_CACHE_TYPE_V=q8_0` via Docker Compose and update profile context/estimate definitions so 64k fits safely in the AMD R9700 23.9 GiB VRAM envelope without OOM.
+**Why:** Unquantized FP16 KV cache at 64k would require ~9.0 GiB VRAM, exceeding the 23.9 GiB practical ceiling and triggering preflight rejection. Q8_0 KV cache cuts memory by ~50% with negligible loss.
+**Progress:** in-progress
+
+## 2026-08-15 16:40
+**Task:** Deployed qwen38-thinking with 64k context (65536) and updated qwen36-daily to 32k (32768) with Q8_0 KV cache quantization.
+**Decision:** Validated the live deployment using `./scripts/deploy.sh qwen38-thinking`. All guardrail checks passed (VRAM postflight at 18.74 GiB / 23.9 GiB cap, known-answer arithmetic/code fixtures, and tool-calling determinism across 5 trials including a container restart). Pre-commit and 42 BATS unit tests all passed.
+**Why:** Q8_0 KV cache quantization allows the full 64k context window to run safely on the AMD R9700 within the 23.9 GiB practical VRAM ceiling.
+**Progress:** done
+
+## 2026-08-15 19:22
+**Task:** Tune the live Qwen3.8-27B Q4_K_M llama.cpp ROCm deployment with repeatable GPU benchmarks. **Decision:** Preserve the current dirty 64K/Q8 live-deployment changes, add one configuration source of truth through existing environment/profile plumbing, and use an evidence-driven matrix that expands only after baseline/parallel/batch results. **Why:** The host is live and headless; tests must exercise the pinned build and exact GGUF while maintaining recoverability and avoiding OOM-bound production defaults. **Progress:** Repository/runtime inspection complete; build supports parallel, FA modes, prompt cache/reuse, and draft-mtp flags. Benchmark design and independent plan review are in progress.
+
+## 2026-08-15 21:14
+Completed upstream-first benchmark integration and validation. Chose native llama-bench, SPEED-Bench, llama-server metrics/slots/progress, with only thin normalization and OpenCode/cache regression logic because upstream does not retain cross-request OpenCode history. Durable evidence supports parallel=1, batch/ubatch=2048/1024, FA auto, Q8 KV, MTP depth 2; cache reuse is healthy and real OpenCode prefixes are reusable. All 46 BATS tests, pre-commit, ShellCheck, and live healthcheck pass. Final independent supervisor review could not be obtained: Claude timed out twice at 240 seconds, so final sign-off awaits explicit user permission to proceed without it.

@@ -1,0 +1,14 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Portable inference benchmark result",
+  "type": "object",
+  "required": ["schema_version", "metadata", "measurements"],
+  "properties": {
+    "schema_version": {"const": "1.0"},
+    "metadata": {"type": "object"},
+    "engine": {"type": "object"},
+    "measurements": {"type": "object"},
+    "artifacts": {"type": "object"}
+  },
+  "additionalProperties": true
+}

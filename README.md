@@ -39,8 +39,8 @@ two model profiles on demand:
 
 | Profile | Model | Quant | Context | Role |
 |---|---|---|---|---|
-| `qwen38-thinking` | Qwen3.8-27B | Q4_K_M (~15.9GiB) | 32768 | Thinking-mode showcase |
-| `qwen36-daily` | Qwen3.6-27B | Q5_K_M (~18.2GiB) | 16384 | Daily-driver coding agent (Cline/Aider) |
+| `qwen38-thinking` | Qwen3.8-27B | Q4_K_M (~15.9GiB) | 65536 | Thinking-mode showcase |
+| `qwen36-daily` | Qwen3.6-27B | Q5_K_M (~18.2GiB) | 32768 | Daily-driver coding agent (Cline/Aider) |
 
 A Phase-2 blueprint (not deployed) targets `Qwen3-Coder-Next` (80B MoE) via
 `-ngl` partial offload once more system RAM is available — see
@@ -166,8 +166,19 @@ re-run `./scripts/deploy.sh`. The pinned container image digest lives in
 | `HSA_OVERRIDE_GFX_VERSION` | RDNA4 gfx override | `12.0.1` |
 | `HIP_VISIBLE_DEVICES` | Which GPU(s) HIP sees | `0` |
 | `LLAMACPP_HOST` / `LLAMACPP_PORT` | Server bind address/port | `0.0.0.0` / `8080` |
-| `LLAMACPP_API_KEY` | Optional bearer-token auth | empty (see Security notes) |
-| `VRAM_CAP_GIB` | Practical VRAM ceiling enforced at deploy time | `23.9` |
+| `LLAMACPP_API_KEY` | Optional bearer-token auth (mapped to llama-server's `LLAMA_API_KEY`) | empty (see Security notes) |
+| `LLAMA_CACHE_TYPE_K` / `LLAMA_CACHE_TYPE_V` | KV cache quantization data type (`q8_0`, `q4_0`, `f16`) | `q8_0` |
+| `LLAMA_PARALLEL` | Independent server slots; one is preferred for an interactive single user | `1` |
+| `LLAMA_BATCH_SIZE` / `LLAMA_UBATCH_SIZE` | Logical/physical prompt batches | `2048` / `1024` |
+| `LLAMA_FLASH_ATTN` | Flash Attention policy (`auto`, `on`, `off`) | `auto` |
+| `LLAMA_CACHE_PROMPT` / `LLAMA_CACHE_REUSE` | Safe per-slot prefix reuse and minimum reusable chunk | `1` / `256` |
+| `LLAMA_SPEC_TYPE` / `LLAMA_SPEC_DRAFT_N_MAX` | Native MTP speculative mode/depth, validated against this exact GGUF/build | `draft-mtp` / `2` |
+| `LLAMA_TEMPERATURE` and sampler variables | Client/benchmark coding defaults; the pinned server does not expose every sampler as a global env option | `0.6` |
+| `VRAM_CAP_GIB` | Headless-host ceiling enforced at deploy time (about 1.9 GiB remains free) | `30.0` |
+
+Benchmarking uses the pinned image's upstream `llama-bench`, upstream
+SPEED-Bench, and native server metrics/slot APIs through a thin orchestrator.
+See [the benchmark guide](docs/BENCHMARKING.md).
 
 ## 🩺 Troubleshooting
 
@@ -182,6 +193,10 @@ fixture failures, missing `rocm-smi`/`/dev/kfd`).
   with no auth. This is an intentional choice for this home-network-only
   deployment, not an oversight — set `LLAMACPP_API_KEY` in `.env` if that
   ever changes (e.g. broader network exposure).
+- **Pinned-image compatibility is checked before startup.** The deploy script
+  runs the image's existing `llama-server` entrypoint with `--help` and
+  verifies every environment variable used by Compose against that exact
+  digest's documented flag surface.
 - **Model weights are treated as public, non-sensitive data.**
   `/var/lib/llamacpp/models` is created world-readable (`0755`/`0644`),
   owned by the installing user — this sidesteps a Docker-container-UID

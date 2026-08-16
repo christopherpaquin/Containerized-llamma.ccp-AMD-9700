@@ -149,14 +149,20 @@ except Exception as e:
 
 TOOL_REQUEST_BODY() {
   local cache_prompt="$1"
-  python3 -c "
+  python3 - "$cache_prompt" << 'PY'
 import json
+import sys
+
+cache_prompt = sys.argv[1].lower()
+if cache_prompt not in {"true", "false"}:
+    raise SystemExit(f"invalid cache_prompt boolean: {sys.argv[1]}")
+
 print(json.dumps({
     'model': 'local',
     'temperature': 0,
     'seed': 42,
-    'cache_prompt': $cache_prompt,
-    'messages': [{'role': 'user', 'content': \"What's the weather in Portland, Oregon?\"}],
+    'cache_prompt': cache_prompt == "true",
+    'messages': [{'role': 'user', 'content': "What's the weather in Portland, Oregon?"}],
     'tools': [{
         'type': 'function',
         'function': {
@@ -170,7 +176,7 @@ print(json.dumps({
         },
     }],
 }))
-"
+PY
 }
 
 run_validation() {
@@ -269,6 +275,7 @@ except Exception:
     arith_resp="$(curl -fsS "${AUTH_ARGS[@]}" -X POST "$BASE_URL/v1/chat/completions" \
       -H 'Content-Type: application/json' \
       -d '{"model":"local","temperature":0,"seed":42,"max_tokens":16,
+           "chat_template_kwargs":{"enable_thinking":false},
            "messages":[{"role":"user","content":"What is 47 * 89? Reply with only the numeric answer, no words, no punctuation."}]}')"
     if [[ -z "$arith_resp" ]]; then
       FAILURES+=("known-answer arithmetic: request failed")
@@ -288,6 +295,7 @@ except Exception:
     code_resp="$(curl -fsS "${AUTH_ARGS[@]}" -X POST "$BASE_URL/v1/chat/completions" \
       -H 'Content-Type: application/json' \
       -d '{"model":"local","temperature":0,"seed":42,"max_tokens":128,
+           "chat_template_kwargs":{"enable_thinking":false},
            "messages":[{"role":"user","content":"Write a Python function named add_two that takes two integers and returns their sum. Reply with ONLY the code, no explanation, no markdown code fences."}]}')"
     if [[ -z "$code_resp" ]]; then
       FAILURES+=("known-answer code-completion: request failed")

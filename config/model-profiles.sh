@@ -18,7 +18,7 @@
 #                   header for why VERSIONS is the canonical record)
 #   size_bytes    - expected download size, for disk-space preflight
 #   ctx_size      - -c / LLAMA_ARG_CTX_SIZE
-#   ubatch_size   - --ubatch / LLAMA_ARG_UBATCH_SIZE
+#   ubatch_size   - --ubatch / LLAMA_ARG_UBATCH
 #   est_ctx_gib   - conservative estimated VRAM cost of the KV-cache-bearing
 #                   layers at ctx_size (see docs/runbook.md "VRAM budget"
 #                   for how this was derived -- only 1 in 4 layers in this
@@ -29,8 +29,8 @@
 #   reasoning     - default reasoning_effort to note in validate-model.sh's
 #                   sample request (informational, not enforced)
 declare -gA MODEL_PROFILES=(
-  ["qwen38-thinking"]="unsloth/Qwen3.8-27B-GGUF|Qwen3.8-27B-Q4_K_M.gguf|7e78da5d7e3ae28d178121f58646953305f3e5bd3cb46f4a75584e8b6c6fe169|17106775008|32768|1024|4.5|15.9|xhigh"
-  ["qwen36-daily"]="unsloth/Qwen3.6-27B-GGUF|Qwen3.6-27B-Q5_K_M.gguf|cfecab168156269f25d5ffe9e13cf2a401ca2f43a9693fa00bcd1625316ccbde|19509790944|16384|1024|2.3|18.2|medium"
+  ["qwen38-thinking"]="unsloth/Qwen3.8-27B-GGUF|Qwen3.8-27B-Q4_K_M.gguf|7e78da5d7e3ae28d178121f58646953305f3e5bd3cb46f4a75584e8b6c6fe169|17106775008|65536|1024|4.8|15.9|xhigh"
+  ["qwen36-daily"]="unsloth/Qwen3.6-27B-GGUF|Qwen3.6-27B-Q5_K_M.gguf|cfecab168156269f25d5ffe9e13cf2a401ca2f43a9693fa00bcd1625316ccbde|19509790944|32768|1024|2.4|18.2|medium"
 )
 
 # Splits a profile's pipe-delimited value into the named fields below.

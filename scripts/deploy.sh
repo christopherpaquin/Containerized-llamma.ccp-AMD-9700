@@ -67,11 +67,15 @@ fi
 # than a silently-ignored setting or a startup crash caught only after the
 # fact.
 log "checking pinned image's llama-server flag support (build ${LLAMACPP_IMAGE_TAG})..."
-help_output="$(docker run --rm "$LLAMACPP_IMAGE_REF" llama-server --help 2>&1 || true)"
+help_output="$(docker run --rm "$LLAMACPP_IMAGE_REF" --help 2>&1 || true)"
 required_env_flags=(
   LLAMA_ARG_MODEL LLAMA_ARG_N_GPU_LAYERS LLAMA_ARG_CTX_SIZE
-  LLAMA_ARG_UBATCH_SIZE LLAMA_ARG_HOST LLAMA_ARG_PORT LLAMA_ARG_CTX_SHIFT
-  LLAMA_ARG_ENDPOINT_METRICS LLAMA_ARG_API_KEY
+  LLAMA_ARG_N_PARALLEL LLAMA_ARG_BATCH LLAMA_ARG_UBATCH LLAMA_ARG_FLASH_ATTN
+  LLAMA_ARG_HOST LLAMA_ARG_PORT LLAMA_ARG_ENDPOINT_METRICS
+  LLAMA_ARG_CACHE_TYPE_K LLAMA_ARG_CACHE_TYPE_V
+  LLAMA_ARG_CACHE_PROMPT LLAMA_ARG_CACHE_REUSE LLAMA_ARG_SPEC_TYPE
+  LLAMA_ARG_SPEC_DRAFT_N_MAX
+  LLAMA_API_KEY
 )
 missing_flags=()
 for flag in "${required_env_flags[@]}"; do
@@ -80,14 +84,14 @@ for flag in "${required_env_flags[@]}"; do
   fi
 done
 if ((${#missing_flags[@]} > 0)); then
-  die "pinned image $LLAMACPP_IMAGE_TAG does not recognize: ${missing_flags[*]} -- flag surface has drifted from what this repo assumes, refusing to start. Re-check docker-compose.yaml against 'docker run --rm $LLAMACPP_IMAGE_REF llama-server --help'."
+  die "pinned image $LLAMACPP_IMAGE_TAG does not recognize: ${missing_flags[*]} -- flag surface has drifted from what this repo assumes, refusing to start. Re-check docker-compose.yaml against 'docker run --rm $LLAMACPP_IMAGE_REF --help'."
 fi
 log "flag compatibility check passed"
 
 # --- 4. Bring the service up --------------------------------------------
 export MODEL_FILE="$MP_HF_FILE"
 export CTX_SIZE="$MP_CTX_SIZE"
-export UBATCH_SIZE="$MP_UBATCH_SIZE"
+export UBATCH_SIZE="${LLAMA_UBATCH_SIZE:-$MP_UBATCH_SIZE}"
 
 # Resolve host GPU group GIDs numerically -- group_add by NAME only works
 # if the pinned image's /etc/group happens to define the same names, which

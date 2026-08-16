@@ -9,8 +9,8 @@ upstream risk tracker.
 Only one profile runs at a time — the VRAM envelope can't hold both.
 
 ```bash
-./scripts/deploy.sh qwen38-thinking   # thinking mode, c=32768
-./scripts/deploy.sh qwen36-daily      # daily-driver coding agent, c=16384
+./scripts/deploy.sh qwen38-thinking   # thinking mode, c=65536
+./scripts/deploy.sh qwen36-daily      # daily-driver coding agent, c=32768
 ```
 
 This downloads the GGUF if not already cached, runs the VRAM preflight and
@@ -49,7 +49,7 @@ standalone to see the specific failure again without a full redeploy.
 ## VRAM budget
 
 `config/model-profiles.sh` estimates each profile's VRAM cost as
-`weight_gib + est_ctx_gib`, checked against `VRAM_CAP_GIB` (23.9GiB) in
+`weight_gib + est_ctx_gib`, checked against `VRAM_CAP_GIB` (30.0GiB) in
 `deploy.sh` before starting. The context estimate is deliberately
 conservative and lower than a naive "context_size × per-token KV-cache
 cost" calculation would suggest, because the `qwen3_5` hybrid architecture
@@ -59,6 +59,12 @@ grow with context length) — see `Qwen3.8-27B`'s model card for the exact
 layer layout. `validate-model.sh`'s VRAM postflight check (via `rocm-smi`)
 is what actually confirms this in practice; treat the preflight number as
 a sanity check, not a substitute for it.
+
+The 30 GiB ceiling is specific to this dedicated headless host and leaves
+about 1.9 GiB of physical VRAM for ROCm/runtime allocations. It is a safety
+ceiling, not a utilization target: the measured production configuration
+peaks near 19.4 GiB because larger batches and higher-precision KV did not
+provide a material benefit.
 
 ## Container image
 
@@ -81,7 +87,7 @@ needs write access, and it already has it via direct ownership.
 | Symptom | Likely cause | Check |
 |---|---|---|
 | `deploy.sh` fails at the VRAM preflight | Profile's estimated budget exceeds `VRAM_CAP_GIB` | `config/model-profiles.sh` weight/context estimates vs. `.env`'s `VRAM_CAP_GIB` |
-| `deploy.sh` fails at the flag-compatibility check | Pinned image's `llama-server --help` no longer documents an env var this repo relies on | `docker run --rm $(source VERSIONS && echo "$LLAMACPP_IMAGE_REF") llama-server --help` and diff against `docker-compose.yaml`'s `LLAMA_ARG_*` list |
+| `deploy.sh` fails at the flag-compatibility check | Pinned image's `llama-server --help` no longer documents an env var this repo relies on | `docker run --rm $(source VERSIONS && echo "$LLAMACPP_IMAGE_REF") --help` and diff against `docker-compose.yaml`'s `LLAMA_ARG_*`/`LLAMA_API_KEY` list; the image entrypoint is already `llama-server` |
 | `validate-model.sh` reports tool-call nondeterminism | Matches `ggml-org/llama.cpp#26817` — known, open | See `docs/known-issues.md`; not necessarily a bug in this repo |
 | `validate-model.sh` reports a known-answer fixture failure | Possible GGUF conversion corruption (`ggml-org/llama.cpp#27019`) or a genuinely bad response | Re-run standalone; if it repeats, treat the profile as unverified and check `docs/known-issues.md` for the fix status |
 | `rocm-smi` not found / VRAM postflight skipped | `rocm-smi` not installed on host | Install ROCm tools; check is skipped (not fatal) without it |

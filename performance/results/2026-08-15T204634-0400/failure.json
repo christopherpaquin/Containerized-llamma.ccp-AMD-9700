@@ -1,0 +1,4 @@
+{
+  "exit_status": 1,
+  "message": "Cache rerun failed because the pinned server returns HTTP 501 for slot erase without --slot-save-path. The fixture was changed to use disjoint deterministic prefixes instead."
+}

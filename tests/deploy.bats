@@ -23,6 +23,7 @@ setup() {
   TEST_CONTENT="hello llama"
   TEST_SHA256="$(printf '%s' "$TEST_CONTENT" | sha256sum | cut -d' ' -f1)"
   TEST_SIZE_BYTES="${#TEST_CONTENT}"
+  # shellcheck disable=SC2034 # MODEL_PROFILES is exported/read by sourced scripts
   MODEL_PROFILES["test-profile"]="testorg/testrepo|test-file.gguf|$TEST_SHA256|$TEST_SIZE_BYTES|1024|512|0.1|0.1|low"
 }
 
@@ -99,6 +100,92 @@ EOF
   [ -n "$MP_SHA256" ]
   model_profile_fields "qwen36-daily"
   [ -n "$MP_SHA256" ]
+}
+
+# --- pinned-image compatibility configuration -----------------------------
+
+@test "deploy probe uses the image's existing llama-server entrypoint" {
+  run grep -F 'docker run --rm "$LLAMACPP_IMAGE_REF" --help' "$REPO_ROOT/scripts/deploy.sh"
+  [ "$status" -eq 0 ]
+  run grep -F 'docker run --rm "$LLAMACPP_IMAGE_REF" llama-server --help' "$REPO_ROOT/scripts/deploy.sh"
+  [ "$status" -eq 1 ]
+}
+
+@test "compose uses the pinned image's documented environment names" {
+  run grep -F 'LLAMA_ARG_UBATCH:' "$REPO_ROOT/docker-compose.yaml"
+  [ "$status" -eq 0 ]
+  run grep -F 'LLAMA_API_KEY:' "$REPO_ROOT/docker-compose.yaml"
+  [ "$status" -eq 0 ]
+  run grep -F 'LLAMA_ARG_CACHE_TYPE_K:' "$REPO_ROOT/docker-compose.yaml"
+  [ "$status" -eq 0 ]
+  run grep -F 'LLAMA_ARG_CACHE_TYPE_V:' "$REPO_ROOT/docker-compose.yaml"
+  [ "$status" -eq 0 ]
+  run grep -E 'LLAMA_ARG_UBATCH_SIZE|LLAMA_ARG_CTX_SHIFT|LLAMA_ARG_API_KEY' "$REPO_ROOT/docker-compose.yaml"
+  [ "$status" -eq 1 ]
+}
+
+@test "tool request body converts shell boolean strings to JSON booleans" {
+  source "$REPO_ROOT/scripts/validate-model.sh"
+  run TOOL_REQUEST_BODY true
+  [ "$status" -eq 0 ]
+  python3 -c 'import json,sys; assert json.load(sys.stdin)["cache_prompt"] is True' <<< "$output"
+  run TOOL_REQUEST_BODY false
+  [ "$status" -eq 0 ]
+  python3 -c 'import json,sys; assert json.load(sys.stdin)["cache_prompt"] is False' <<< "$output"
+  run TOOL_REQUEST_BODY not-a-boolean
+  [ "$status" -ne 0 ]
+}
+
+@test "known-answer fixtures disable reasoning so answers fit their token budgets" {
+  run grep -c '"chat_template_kwargs":{"enable_thinking":false}' "$REPO_ROOT/scripts/validate-model.sh"
+  [ "$status" -eq 0 ]
+  [ "$output" -eq 2 ]
+}
+
+@test "compose exposes benchmarked llama-server tunables" {
+  for variable in LLAMA_ARG_N_PARALLEL LLAMA_ARG_BATCH LLAMA_ARG_UBATCH \
+    LLAMA_ARG_FLASH_ATTN LLAMA_ARG_CACHE_PROMPT LLAMA_ARG_CACHE_REUSE \
+    LLAMA_ARG_SPEC_TYPE LLAMA_ARG_SPEC_DRAFT_N_MAX; do
+    run grep -F "$variable" "$REPO_ROOT/docker-compose.yaml"
+    [ "$status" -eq 0 ]
+    run grep -F "$variable" "$REPO_ROOT/scripts/deploy.sh"
+    [ "$status" -eq 0 ]
+  done
+}
+
+@test "benchmark entry point exposes all upstream-first modes" {
+  for mode in raw server cache opencode all history compare; do
+    run grep -E "(^|[|[:space:]])$mode([|)])" "$REPO_ROOT/scripts/benchmark.sh"
+    [ "$status" -eq 0 ]
+  done
+  run "$REPO_ROOT/scripts/benchmark.sh" unknown
+  [ "$status" -eq 2 ]
+}
+
+@test "benchmark comparison labels sub-three-percent changes as noise" {
+  local temp_root
+  temp_root="$(mktemp -d)"
+  mkdir -p "$temp_root/a" "$temp_root/b"
+  cat > "$temp_root/a/normalized.json" << 'JSON'
+{"metadata":{},"measurements":{"server":{"overall":{"avg_prompt_t/s":100,"avg_pred_t/s":50,"avg_latency":1}}}}
+JSON
+  cat > "$temp_root/b/normalized.json" << 'JSON'
+{"metadata":{},"measurements":{"server":{"overall":{"avg_prompt_t/s":102,"avg_pred_t/s":55,"avg_latency":0.8}}}}
+JSON
+  run "$REPO_ROOT/scripts/benchmark-support.py" compare "$temp_root/a" "$temp_root/b"
+  [ "$status" -eq 0 ]
+  [[ "$output" == *'"metric": "prompt_tps"'* ]]
+  [[ "$output" == *'"verdict": "noise"'* ]]
+  [[ "$output" == *'"relative_percent": 10.0'* ]]
+}
+
+@test "performance schema and upstream pins are present" {
+  run python3 -m json.tool "$REPO_ROOT/performance/schema.json"
+  [ "$status" -eq 0 ]
+  run grep -E '^LLAMACPP_UPSTREAM_COMMIT=[0-9a-f]{40}([[:space:]]+#.*)?$' "$REPO_ROOT/VERSIONS"
+  [ "$status" -eq 0 ]
+  run grep -F '/app/llama "$LLAMACPP_IMAGE_REF" bench' "$REPO_ROOT/scripts/benchmark.sh"
+  [ "$status" -eq 0 ]
 }
 
 # --- download-model.sh: run_download ---------------------------------------

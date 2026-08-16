@@ -36,16 +36,26 @@ services:
       LLAMA_ARG_MODEL: /models/${MODEL_FILE}
       LLAMA_ARG_N_GPU_LAYERS: "99"
       LLAMA_ARG_CTX_SIZE: ${CTX_SIZE}
-      LLAMA_ARG_UBATCH_SIZE: ${UBATCH_SIZE}
+      LLAMA_ARG_N_PARALLEL: ${LLAMA_PARALLEL:-1}
+      LLAMA_ARG_BATCH: ${LLAMA_BATCH_SIZE:-2048}
+      LLAMA_ARG_UBATCH: ${UBATCH_SIZE}
+      # RDNA4 performance is build/kernel dependent; keep this selectable
+      # and benchmark auto/on/off instead of assuming FA is always faster.
+      LLAMA_ARG_FLASH_ATTN: ${LLAMA_FLASH_ATTN:-auto}
+      LLAMA_ARG_CACHE_TYPE_K: ${LLAMA_CACHE_TYPE_K:-q8_0}
+      LLAMA_ARG_CACHE_TYPE_V: ${LLAMA_CACHE_TYPE_V:-q8_0}
+      LLAMA_ARG_CACHE_PROMPT: ${LLAMA_CACHE_PROMPT:-1}
+      LLAMA_ARG_CACHE_REUSE: ${LLAMA_CACHE_REUSE:-256}
+      LLAMA_ARG_SPEC_TYPE: ${LLAMA_SPEC_TYPE:-none}
+      LLAMA_ARG_SPEC_DRAFT_N_MAX: ${LLAMA_SPEC_DRAFT_N_MAX:-3}
       LLAMA_ARG_HOST: ${LLAMACPP_HOST}
       LLAMA_ARG_PORT: ${LLAMACPP_PORT}
-      LLAMA_ARG_CTX_SHIFT: "1"
-      LLAMA_ARG_API_KEY: ${LLAMACPP_API_KEY}
+      LLAMA_API_KEY: ${LLAMACPP_API_KEY}
     healthcheck:
-      # CMD-SHELL (not CMD) so it can read LLAMA_ARG_API_KEY from its own
+      # CMD-SHELL (not CMD) so it can read LLAMA_API_KEY from its own
       # container environment and conditionally send it -- otherwise the
       # container reports itself unhealthy the moment auth is turned on.
-      test: ["CMD-SHELL", "curl -fsS $${LLAMA_ARG_API_KEY:+-H \"Authorization: Bearer $$LLAMA_ARG_API_KEY\"} http://localhost:$${LLAMA_ARG_PORT}/health"]
+      test: ["CMD-SHELL", "curl -fsS $${LLAMA_API_KEY:+-H \"Authorization: Bearer $$LLAMA_API_KEY\"} http://localhost:$${LLAMA_ARG_PORT}/health"]
       interval: 15s
       timeout: 5s
       retries: 10

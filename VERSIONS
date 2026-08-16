@@ -16,6 +16,7 @@
 LLAMACPP_IMAGE_TAG=server-rocm-b10438
 LLAMACPP_IMAGE_DIGEST=sha256:96320a5e86a420d353d7c2db3254620a1514a9cd43cbdd306649925fdeb63a31
 LLAMACPP_IMAGE_REF=ghcr.io/ggml-org/llama.cpp@sha256:96320a5e86a420d353d7c2db3254620a1514a9cd43cbdd306649925fdeb63a31
+LLAMACPP_UPSTREAM_COMMIT=9d57ce456c94d241dde672b2db9cf18879766568 # pragma: allowlist secret
 
 # GGUF artifact checksums (sha256, matches HuggingFace's reported LFS oid).
 # Mirrored into config/model-profiles.sh for the download/verify step --

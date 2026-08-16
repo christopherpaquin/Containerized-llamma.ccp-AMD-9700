@@ -1,0 +1,23 @@
+{
+  "model": "local-llamacpp//models/Qwen3.8-27B-Q4_K_M.gguf",
+  "session_hash": "b9007c680f46585a2037e67ad75fb3f6ae8b35fe26c0fc02ba30b2c3dde20c54",
+  "complete_bodies_captured": false,
+  "authorization_captured": false,
+  "response_artifact_hashes": [
+    "99412e6e42be4ae20bb71b8f3158ff30f2957e72ab09fce6dbfe15497f6a1aa0",
+    "e9fcada477dc97bd0ec0423ca35e3f2ebb5720bd75d2cbdec0f4d2935c485c82"
+  ],
+  "requests": [
+    {
+      "turn": 1,
+      "cached_tokens": 27097,
+      "processed_tokens": 15413
+    },
+    {
+      "turn": 2,
+      "cached_tokens": 15027,
+      "processed_tokens": 23
+    }
+  ],
+  "limitation": "OpenCode 1.18.18 does not expose outbound request bodies at DEBUG; tokenized LCP is classified from native server cache counters."
+}
