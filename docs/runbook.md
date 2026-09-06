@@ -6,10 +6,12 @@ upstream risk tracker.
 
 ## Switching models
 
-Only one profile runs at a time — the VRAM envelope can't hold both.
+Only one profile runs at a time — the VRAM envelope can't hold more than one.
 
 ```bash
-./scripts/deploy.sh qwen38-thinking   # thinking mode, c=65536
+./scripts/deploy.sh qwen38-ud-q6k-128k # default: thinking mode, long context, higher-fidelity quant, c=131072
+./scripts/deploy.sh qwen38-q5-128k    # thinking mode, long context, faster/lower-VRAM, c=131072
+./scripts/deploy.sh qwen38-thinking   # thinking mode, lower VRAM, c=65536
 ./scripts/deploy.sh qwen36-daily      # daily-driver coding agent, c=32768
 ```
 
@@ -60,11 +62,14 @@ layer layout. `validate-model.sh`'s VRAM postflight check (via `rocm-smi`)
 is what actually confirms this in practice; treat the preflight number as
 a sanity check, not a substitute for it.
 
-The 30 GiB ceiling is specific to this dedicated headless host and leaves
-about 1.9 GiB of physical VRAM for ROCm/runtime allocations. It is a safety
-ceiling, not a utilization target: the measured production configuration
-peaks near 19.4 GiB because larger batches and higher-precision KV did not
-provide a material benefit.
+The 30.2 GiB ceiling (bumped from 30.0 on 2026-09-05 to admit
+`qwen38-ud-q6k-128k` -- see `docs/BENCHMARKING.md`'s 2026-09-05 findings)
+is specific to this dedicated headless host and leaves about 1.66 GiB of
+physical VRAM for ROCm/runtime allocations. It is a safety ceiling, not a
+utilization target: the measured production configuration peaks near
+26.5 GiB (the current default, `qwen38-ud-q6k-128k`) because larger
+batches and higher-precision KV did not provide a material benefit beyond
+the quant choice itself.
 
 ## Container image
 

@@ -28,6 +28,24 @@ QWEN38_27B_Q4_K_M_SIZE_BYTES=17106775008
 QWEN36_27B_Q5_K_M_SHA256=cfecab168156269f25d5ffe9e13cf2a401ca2f43a9693fa00bcd1625316ccbde # pragma: allowlist secret
 QWEN36_27B_Q5_K_M_SIZE_BYTES=19509790944
 
+QWEN38_27B_Q5_K_M_SHA256=07deb7fa91bf751d3000774fe5bb8afae5ffb41255fd19980147468052e07177 # pragma: allowlist secret
+QWEN38_27B_Q5_K_M_SIZE_BYTES=19834055648
+
+# NOTE (2026-09-05): the plain (non-"UD-") Q4_K_M/Q5_K_M filenames above no
+# longer exist in unsloth/Qwen3.8-27B-GGUF's current file listing -- Unsloth
+# has since reorganized to "UD-" (Unsloth Dynamic, imatrix-calibrated)
+# naming. The locally-cached copies still work; a from-scratch re-download
+# using these exact filenames/checksums would now fail. Not yet fixed --
+# see docs/known-issues.md.
+#
+# Resolved 2026-09-05 by direct download + local sha256sum (this repo's own
+# download-model.sh does the same verification, but the profile needs a
+# known-good value before the first download to avoid wasting a ~22GB pull
+# on a wrong guess). Confirmed to match HTTP HEAD's x-linked-etag header for
+# this file, which is Xet-storage's LFS-oid-compatible sha256.
+QWEN38_27B_UD_Q6_K_SHA256=c9c206812fbe4ac7b76a729e25928b63f2ae89d37f69da7a71c20aec763cd436 # pragma: allowlist secret
+QWEN38_27B_UD_Q6_K_SIZE_BYTES=21983677344
+
 # Phase 2 (draft only, not deployed yet) -- pin for real when Phase 2
 # actually starts; recorded here now since it was verified during planning.
 QWEN3_CODER_NEXT_Q4_K_M_SIZE_BYTES=48528320544

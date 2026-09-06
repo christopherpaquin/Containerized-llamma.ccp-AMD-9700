@@ -48,9 +48,33 @@ services:
       LLAMA_ARG_CACHE_REUSE: ${LLAMA_CACHE_REUSE:-256}
       LLAMA_ARG_SPEC_TYPE: ${LLAMA_SPEC_TYPE:-none}
       LLAMA_ARG_SPEC_DRAFT_N_MAX: ${LLAMA_SPEC_DRAFT_N_MAX:-3}
+      # top-k is the only sampler flag this pinned build exposes as an env
+      # var (confirmed via `llama-server --help`) -- the rest below are
+      # passed as explicit CLI args since they have no LLAMA_ARG_* form.
+      LLAMA_ARG_TOP_K: ${LLAMA_TOP_K:-20}
       LLAMA_ARG_HOST: ${LLAMACPP_HOST}
       LLAMA_ARG_PORT: ${LLAMACPP_PORT}
       LLAMA_API_KEY: ${LLAMACPP_API_KEY}
+    # Sampler defaults with no LLAMA_ARG_* env-var form in this pinned build
+    # (--temp, --top-p, --min-p, --repeat-penalty, --presence-penalty --
+    # verified absent from `llama-server --help`'s env annotations). Without
+    # this, the server falls back to whatever the GGUF's own baked
+    # generation_config carries, which does not necessarily match the
+    # model's published card (e.g. this GGUF bakes min_p=0.05; Qwen3.8-27B's
+    # card specifies 0.0 for thinking mode). These are still just server-side
+    # *defaults* -- any client request that sets its own sampling params
+    # overrides them per-request, same as before.
+    command:
+      - "--temp"
+      - "${LLAMA_TEMPERATURE:-1.0}"
+      - "--top-p"
+      - "${LLAMA_TOP_P:-0.95}"
+      - "--min-p"
+      - "${LLAMA_MIN_P:-0.0}"
+      - "--repeat-penalty"
+      - "${LLAMA_REPEAT_PENALTY:-1.0}"
+      - "--presence-penalty"
+      - "${LLAMA_PRESENCE_PENALTY:-0.0}"
     healthcheck:
       # CMD-SHELL (not CMD) so it can read LLAMA_API_KEY from its own
       # container environment and conditionally send it -- otherwise the

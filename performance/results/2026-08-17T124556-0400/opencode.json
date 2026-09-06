@@ -1,0 +1,57 @@
+{
+  "model": "local-llamacpp//models/Qwen3.8-27B-Q4_K_M.gguf",
+  "session_hash": "c186821af27d7e2643099c5f2e66792ab176138b05d69fc117d7473c95e89681",
+  "complete_bodies_captured": false,
+  "authorization_captured": false,
+  "response_artifact_hashes": [
+    "51e4e061d02d1392353d47a85c4aab887518984d53074c5241ab24640a25803f",
+    "4d29999241fa1fd3cb63962aea681e40552347abc1b0de4e216c79773174a8e8"
+  ],
+  "requests": [
+    {
+      "turn": 1,
+      "cached_tokens": 27286,
+      "processed_tokens": 21035
+    },
+    {
+      "turn": 2,
+      "cached_tokens": 20808,
+      "processed_tokens": 23
+    }
+  ],
+  "steps": [
+    {
+      "cache_read_tokens": 0,
+      "processed_input_tokens": 12987,
+      "output_tokens": 105,
+      "finish_reason": "tool-calls",
+      "cache_reuse_percentage": 0,
+      "opencode_turn": 1
+    },
+    {
+      "cache_read_tokens": 13091,
+      "processed_input_tokens": 911,
+      "output_tokens": 194,
+      "finish_reason": "tool-calls",
+      "cache_reuse_percentage": 93.49378660191401,
+      "opencode_turn": 1
+    },
+    {
+      "cache_read_tokens": 14195,
+      "processed_input_tokens": 6535,
+      "output_tokens": 79,
+      "finish_reason": "stop",
+      "cache_reuse_percentage": 68.47563917028461,
+      "opencode_turn": 1
+    },
+    {
+      "cache_read_tokens": 20808,
+      "processed_input_tokens": 23,
+      "output_tokens": 59,
+      "finish_reason": "stop",
+      "cache_reuse_percentage": 99.88958763381498,
+      "opencode_turn": 2
+    }
+  ],
+  "limitation": "OpenCode 1.18.18 does not expose outbound request bodies at DEBUG; per-step tokenized reuse is taken from OpenCode usage.cache.read and cross-checked against native server counters."
+}

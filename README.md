@@ -33,13 +33,16 @@ triggered kernel OOM kills, and llama.cpp's unified architecture loader
 avoids vLLM's brittle, layout-sensitive AWQ/Quark loaders. AMD treats
 llama.cpp as a tier-1 HIPBLAS optimization target on RDNA4.
 
-Runs entirely inside a hard practical VRAM ceiling of **23.9GiB** (out of
-32GB physical, accounting for desktop/system overhead), switching between
-two model profiles on demand:
+Runs entirely inside a hard practical VRAM ceiling of **30.2GiB** (out of
+32GB physical, headroom reserved for ROCm/runtime overhead — `scar.lab` is
+a headless, CLI-only host), switching between four model profiles on
+demand:
 
 | Profile | Model | Quant | Context | Role |
 |---|---|---|---|---|
-| `qwen38-thinking` | Qwen3.8-27B | Q4_K_M (~15.9GiB) | 65536 | Thinking-mode showcase |
+| `qwen38-ud-q6k-128k` (default) | Qwen3.8-27B | UD-Q6_K (~20.5GiB) | 131072 | Thinking-mode, long-context, higher-fidelity quant — measured 26.48GiB actual VRAM. Trades ~10-20% throughput vs. `qwen38-q5-128k` for better accuracy (imatrix-calibrated); see docs/BENCHMARKING.md |
+| `qwen38-q5-128k` | Qwen3.8-27B | Q5_K_M (~18.5GiB) | 131072 | Thinking-mode, long-context, faster/lower-VRAM than the Q6_K default — measured 24.67GiB actual VRAM |
+| `qwen38-thinking` | Qwen3.8-27B | Q4_K_M (~15.9GiB) | 65536 | Thinking-mode, lower-VRAM fallback |
 | `qwen36-daily` | Qwen3.6-27B | Q5_K_M (~18.2GiB) | 32768 | Daily-driver coding agent (Cline/Aider) |
 
 A Phase-2 blueprint (not deployed) targets `Qwen3-Coder-Next` (80B MoE) via
@@ -99,7 +102,7 @@ says the upstream fix has landed and been re-verified.
                              │                 │
                      ┌───────▼──────┐  ┌───────▼────────────────┐
                      │  R9700 GPU    │  │ /var/lib/llamacpp/models│
-                     │  (23.9GiB     │  │ (GGUF weights, host FS, │
+                     │  (30GiB       │  │ (GGUF weights, host FS, │
                      │   practical   │  │  world-readable, owner- │
                      │   VRAM cap)   │  │  writable)               │
                      └──────────────┘  └─────────────────────────┘
@@ -136,8 +139,10 @@ That's it — `install.sh` is idempotent (safe to re-run) and:
 ## ▶️ Usage
 
 ```bash
+./scripts/deploy.sh qwen38-ud-q6k-128k # switch to the default, long-context, higher-fidelity-quant profile
+./scripts/deploy.sh qwen38-q5-128k    # switch to the faster/lower-VRAM Q5_K_M long-context profile
 ./scripts/deploy.sh qwen36-daily      # switch to the daily-driver profile
-./scripts/deploy.sh qwen38-thinking   # switch to the thinking-mode profile
+./scripts/deploy.sh qwen38-thinking   # switch to the lower-VRAM thinking-mode profile
 ./healthcheck.sh                       # quick health check (cron-friendly)
 ./scripts/logs.sh                      # tail server logs
 curl http://localhost:8080/v1/chat/completions -H 'Content-Type: application/json' -d '{
@@ -147,10 +152,11 @@ curl http://localhost:8080/v1/chat/completions -H 'Content-Type: application/jso
 curl http://localhost:8080/metrics     # Prometheus metrics
 ```
 
-Exposing thinking mode: `qwen38-thinking`'s chat template turns thinking on
-by default and accepts `reasoning_effort` (`xhigh`/`medium`/`low`) and
-`preserve_thinking` fields in the request body — see the model's chat
-template (embedded in the GGUF) for exact behavior.
+Exposing thinking mode: the Qwen3.8-27B profiles' (`qwen38-ud-q6k-128k`,
+`qwen38-q5-128k`, `qwen38-thinking`) chat template turns thinking on by default and accepts
+`reasoning_effort` (`xhigh`/`medium`/`low`) and `preserve_thinking` fields
+in the request body — see the model's chat template (embedded in the
+GGUF) for exact behavior.
 
 ## ⚙️ Configuration
 
@@ -161,7 +167,7 @@ re-run `./scripts/deploy.sh`. The pinned container image digest lives in
 
 | Variable | Purpose | Default |
 |---|---|---|
-| `LLAMACPP_MODEL_PROFILE` | Which profile `deploy.sh` uses with no argument | `qwen36-daily` |
+| `LLAMACPP_MODEL_PROFILE` | Which profile `deploy.sh` uses with no argument | `qwen38-ud-q6k-128k` |
 | `MODELS_DIR` | Host path for GGUF weights | `/var/lib/llamacpp/models` |
 | `HSA_OVERRIDE_GFX_VERSION` | RDNA4 gfx override | `12.0.1` |
 | `HIP_VISIBLE_DEVICES` | Which GPU(s) HIP sees | `0` |

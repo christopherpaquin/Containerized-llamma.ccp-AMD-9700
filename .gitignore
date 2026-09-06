@@ -8,3 +8,4 @@ performance/results/*/llama-bench.raw.json
 performance/results/*/speed-bench.raw.json
 performance/results/*/server.log
 performance/results/*/opencode-debug.jsonl
+performance/results/*/gpu-telemetry.jsonl

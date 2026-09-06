@@ -12,7 +12,7 @@ parameters, but only ~3B active per token (512 experts, a small subset
 routed per token). At Q4_K_M quantization the full weight file is
 **~45.2GiB** (verified via HuggingFace: `unsloth/Qwen3-Coder-Next-GGUF`,
 `Qwen3-Coder-Next-Q4_K_M.gguf`, 48,528,320,544 bytes) — well past the
-23.9GiB practical VRAM ceiling even before this repo's current 32GB
+30GiB practical VRAM ceiling even before this repo's current 32GB
 physical VRAM limit.
 
 ## `-ngl` partial offload: what actually unblocks this
@@ -29,7 +29,7 @@ not a prerequisite, the way it would be for a model that has to fit
 entirely in VRAM.
 
 Concretely, once there's enough system RAM to hold the fraction of ~45GiB
-that doesn't fit in the current 23.9GiB VRAM cap (roughly 22–25GiB
+that doesn't fit in the current 30GiB VRAM cap (roughly 15–18GiB
 depending on how much VRAM the `-ngl` split leaves offloaded), Phase 2
 becomes viable without any hardware change beyond RAM.
 

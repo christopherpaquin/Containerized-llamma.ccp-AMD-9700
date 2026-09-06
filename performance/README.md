@@ -45,7 +45,22 @@ labelled noise. See [the detailed assessment](../docs/BENCHMARKING.md).
 
 ## Current recommendation
 
-For the Qwen3.8 27B Q4_K_M coding deployment, use one 65K slot,
-batch/ubatch 2048/1024, Flash Attention `auto`, Q8_0 K/V, MTP depth 2, and
-temperature 0.6. The evidence and thermal caveats are summarized in the
-[benchmarking guide](../docs/BENCHMARKING.md#2026-08-15-findings).
+The default deployment is now Qwen3.8-27B **UD-Q6_K at 128K context**
+(`qwen38-ud-q6k-128k`): one slot, batch/ubatch 2048/1024, Flash Attention
+`auto`, Q8_0 K/V, MTP depth 2, sampling per the model's own card
+(temperature 1.0, top_k 20, top_p 0.95, min_p 0.0). Chosen over the prior
+default (`qwen38-q5-128k`, Q5_K_M) for better weight fidelity
+(imatrix-calibrated) at the user's explicit request to prioritize output
+quality over raw speed, provided speed stays usable. It trades ~10-20%
+throughput and a lower MTP draft-acceptance rate (53.6% vs. 69.2% -- a
+real quantization/speculative-decoding interaction, not a regression) for
+that fidelity, with VRAM (26.48GiB / 30.2GiB) and thermals (97°C peak,
+essentially unchanged from Q5_K_M) still comfortable. See the
+[2026-09-05 UD-Q6_K findings](../docs/BENCHMARKING.md#2026-09-05-findings--ud-q6_k-at-128k-qwen38-ud-q6k-128k-now-default)
+for the full comparison. `qwen38-q5-128k` remains the faster/lower-VRAM
+fallback at the same 128K context if throughput becomes the priority again
+(see the
+[2026-08-17 findings](../docs/BENCHMARKING.md#2026-08-17-findings--q5_k_m-at-128k-qwen38-q5-128k)),
+and `qwen38-thinking` (Q4_K_M/65K) remains the lowest-VRAM,
+lowest-thermal-load fallback; see the
+[2026-08-15 findings](../docs/BENCHMARKING.md#2026-08-15-findings).

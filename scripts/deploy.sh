@@ -86,6 +86,20 @@ done
 if ((${#missing_flags[@]} > 0)); then
   die "pinned image $LLAMACPP_IMAGE_TAG does not recognize: ${missing_flags[*]} -- flag surface has drifted from what this repo assumes, refusing to start. Re-check docker-compose.yaml against 'docker run --rm $LLAMACPP_IMAGE_REF --help'."
 fi
+
+# Sampler CLI flags docker-compose.yaml's `command:` block passes directly
+# (no LLAMA_ARG_* env-var form exists for these in this pinned build, unlike
+# the flags checked above).
+required_cli_flags=(--temp --top-p --min-p --repeat-penalty --presence-penalty)
+missing_cli_flags=()
+for flag in "${required_cli_flags[@]}"; do
+  if ! grep -q -- "$flag" <<< "$help_output"; then
+    missing_cli_flags+=("$flag")
+  fi
+done
+if ((${#missing_cli_flags[@]} > 0)); then
+  die "pinned image $LLAMACPP_IMAGE_TAG does not recognize: ${missing_cli_flags[*]} -- docker-compose.yaml's command: block assumes these exist, refusing to start. Re-check against 'docker run --rm $LLAMACPP_IMAGE_REF --help'."
+fi
 log "flag compatibility check passed"
 
 # --- 4. Bring the service up --------------------------------------------

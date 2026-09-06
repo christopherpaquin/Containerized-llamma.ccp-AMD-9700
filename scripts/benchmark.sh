@@ -215,7 +215,7 @@ metric_value() {
 run_opencode() {
   need opencode
   need jq
-  local model="${OPENCODE_BENCH_MODEL:-local-llamacpp//models/Qwen3.8-27B-Q4_K_M.gguf}"
+  local model="${OPENCODE_BENCH_MODEL:-local-llamacpp//models/$MP_HF_FILE}"
   local first="$result_dir/opencode-first.jsonl" second="$result_dir/opencode-second.jsonl"
   curl -fsS "http://localhost:${LLAMACPP_PORT}/metrics" > "$result_dir/opencode-metrics-before.txt"
   start_telemetry
